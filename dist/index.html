@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>首都经济贸易大学 · 花乡校区 3D 校园漫游</title>
+  <script type="module" crossorigin src="./assets/index-RrVN5uzk.js"></script>
+  <link rel="stylesheet" crossorigin href="./assets/index-Cgi9afhl.css">
+</head>
+<body>
+  <div id="canvas-container"></div>
+
+  <!-- 顶部左侧：校徽与当前位置 -->
+  <div id="hud-top-left" class="hud-panel">
+    <div class="campus-badge">
+      <div class="emblem">经贸</div>
+      <div class="title-group">
+        <div class="app-title">首经贸 3D <span class="campus-tag">花乡校区</span></div>
+        <div class="location-line">
+          <span class="loc-dot">📍</span>
+          <span id="current-location-name">丰台校本部 · 南门（首经贸站）</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 顶部右侧：核心功能条 -->
+  <div id="hud-top-right" class="hud-bar">
+    <div class="dropdown-wrap">
+      <button id="btn-easter" class="hud-btn accent-gold">✨ 热门彩蛋 ▾</button>
+      <div id="menu-easter" class="dropdown-menu hidden"></div>
+    </div>
+
+    <div class="dropdown-wrap">
+      <button id="btn-env" class="hud-btn">🍂 金秋 · 16:30 ▾</button>
+      <div id="menu-env" class="dropdown-menu hidden"></div>
+    </div>
+
+    <button id="btn-camera" class="hud-btn" title="切换视角 (V)">👤 第三人称</button>
+
+    <div class="dropdown-wrap">
+      <button id="btn-explore" class="hud-btn accent-amber">🧭 探索 ▾</button>
+      <div id="menu-explore" class="dropdown-menu explore-menu hidden">
+        <div class="explore-header">
+          <span class="checkin-pill">打卡 <strong id="checkin-count">0/16</strong></span>
+          <span class="motto-mini">崇德尚能 · 经世济民</span>
+        </div>
+
+        <div class="explore-section-title">快捷导览与庆典</div>
+        <button class="explore-card" data-action="aerial">
+          <span class="card-title">🎬 航拍巡游</span>
+          <span class="card-sub">60s 一镜到底</span>
+        </button>
+        <button class="explore-card" data-action="fireworks">
+          <span class="card-title">🎆 庆典烟花</span>
+          <span class="card-sub">CUEB 无人机烟花</span>
+        </button>
+
+        <div class="explore-section-title">
+          室内副本 <span class="sec-badge">干饭 <strong id="canteen-count">0/10</strong></span>
+        </div>
+        <button class="explore-card tone-teal" data-action="scene-library">
+          <div class="card-col">
+            <span class="card-title">📚 图书馆自习室</span>
+            <span class="card-sub">沉浸自习番茄钟 · 学术讲台</span>
+          </div>
+        </button>
+        <button class="explore-card tone-amber" data-action="scene-canteen">
+          <div class="card-col">
+            <span class="card-title">🍜 首经贸第一食堂</span>
+            <span class="card-sub">“亚洲第一大食堂”风味盲盒</span>
+          </div>
+          <span class="count-chip" id="canteen-chip">0/10</span>
+        </button>
+        <button class="explore-card tone-indigo" data-action="scene-dorm">
+          <div class="card-col">
+            <span class="card-title">🛏️ 经典宿舍（4号楼/赛欧）</span>
+            <span class="card-sub">4/6人间 · 23:00 熄灯开关</span>
+          </div>
+        </button>
+
+        <div class="explore-section-title">图鉴与趣味工具</div>
+        <div class="explore-grid">
+          <button class="explore-mini" data-action="codex-cats">
+            <span>🐱 校猫图鉴</span>
+            <span id="cat-count">0/6</span>
+          </button>
+          <button class="explore-mini" data-action="codex-sights">
+            <span>🏛️ 打卡图鉴</span>
+            <span id="sight-count">0/16</span>
+          </button>
+          <button class="explore-mini" data-action="skin-toggle">
+            <span>🎨 建筑换肤</span>
+            <span id="skin-label">经典红砖</span>
+          </button>
+          <button class="explore-mini" data-action="school-bell">
+            <span>🔔 试听校铃</span>
+            <span>播放</span>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <button id="btn-bgm" class="hud-icon-btn" title="背景音乐">🎵</button>
+    <button id="btn-photo" class="hud-icon-btn" title="纯净拍照 (P)">📷</button>
+    <button id="btn-mute" class="hud-icon-btn" title="静音切换">🔊</button>
+  </div>
+
+  <!-- 顶部居中：巡游/烟花/状态横幅 -->
+  <div id="status-banner" class="status-banner hidden">
+    <span id="status-banner-text"></span>
+    <button id="btn-stop-mode" class="banner-stop-btn">退出</button>
+  </div>
+
+  <!-- 右下角：平面雷达小地图 -->
+  <div id="minimap-panel" class="hud-panel">
+    <div class="minimap-header">
+      <span>花乡平面雷达</span>
+      <span id="player-coords">0, 145</span>
+      <button id="btn-expand-map" class="mini-expand-btn" title="全图对照 (M)">⤢</button>
+    </div>
+    <div class="minimap-canvas-wrap">
+      <canvas id="minimap-canvas" width="220" height="220"></canvas>
+    </div>
+    <div class="minimap-footer">
+      <span>点击编号一键传送</span>
+      <span>按 M 展开全图</span>
+    </div>
+  </div>
+
+  <!-- 底部居中：历史详情按钮 + 操作提示 -->
+  <div id="hud-bottom-center">
+    <button id="btn-landmark-info" class="landmark-pill">
+      ℹ️ <span id="landmark-pill-text">南门（首经贸站） 历史详情</span>
+    </button>
+    <div class="controls-bar">
+      WASD/方向键 漫游 · Shift 冲刺 · B 校园单车(H 车铃) · Space 跳跃 · 球场 F/J 投篮射门 · C 角色 · V 视角 · M 全图 · P 拍照
+    </div>
+  </div>
+
+  <!-- 左下角水印 -->
+  <div id="watermark">
+    首都经济贸易大学花乡校区 3D 数字校园（非官方公益致敬作品 · 本地存档仅保存于浏览器）
+  </div>
+
+  <!-- 拍照模式退出浮标 -->
+  <div id="photo-mode-bar" class="hidden">
+    <button id="btn-capture-png" class="hud-btn accent-gold">📸 保存高清截图</button>
+    <button id="btn-exit-photo" class="hud-btn">退出拍照 (P / ESC)</button>
+  </div>
+
+  <!-- Toast 提示 -->
+  <div id="toast-container"></div>
+
+  <!-- 通用弹窗容器（历史详情 / 全图 / 图鉴 / 室内副本） -->
+  <div id="modal-overlay" class="modal-overlay hidden">
+    <div id="modal-box" class="modal-box">
+      <div class="modal-header">
+        <h2 id="modal-title">详情</h2>
+        <button id="modal-close" class="modal-close-btn">✕</button>
+      </div>
+      <div id="modal-body" class="modal-body"></div>
+    </div>
+  </div>
+
+</body>
+</html>
