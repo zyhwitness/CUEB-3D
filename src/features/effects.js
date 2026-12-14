@@ -9,32 +9,32 @@ export class AerialTour {
 
     this.curve = new THREE.CatmullRomCurve3(
       [
-        new THREE.Vector3(0, 14, 175),
-        new THREE.Vector3(24, 22, 128),
-        new THREE.Vector3(20, 18, 86),
-        new THREE.Vector3(-34, 24, 48),
-        new THREE.Vector3(-42, 26, -10),
-        new THREE.Vector3(0, 20, -68),
-        new THREE.Vector3(64, 28, -58),
-        new THREE.Vector3(128, 30, 18),
-        new THREE.Vector3(68, 42, 92),
-        new THREE.Vector3(0, 52, 165)
+        new THREE.Vector3(40, 16, 152),
+        new THREE.Vector3(38, 22, 92),
+        new THREE.Vector3(6, 20, 42),
+        new THREE.Vector3(-68, 24, 52),
+        new THREE.Vector3(-126, 28, 78),
+        new THREE.Vector3(-56, 26, -12),
+        new THREE.Vector3(-8, 22, -98),
+        new THREE.Vector3(68, 28, -86),
+        new THREE.Vector3(124, 28, 12),
+        new THREE.Vector3(56, 48, 138)
       ],
       false
     );
 
     this.lookCurve = new THREE.CatmullRomCurve3(
       [
-        new THREE.Vector3(0, 8, 135),
-        new THREE.Vector3(0, 5, 96),
-        new THREE.Vector3(0, 6, 45),
-        new THREE.Vector3(0, 9, 12),
-        new THREE.Vector3(-56, 8, -24),
-        new THREE.Vector3(0, 2, -52),
-        new THREE.Vector3(58, 8, -24),
-        new THREE.Vector3(112, 4, 32),
-        new THREE.Vector3(0, 10, 20),
-        new THREE.Vector3(0, 6, 96)
+        new THREE.Vector3(40, 8, 120),
+        new THREE.Vector3(76, 8, 96),
+        new THREE.Vector3(2, 6, 70),
+        new THREE.Vector3(-64, 7, 84),
+        new THREE.Vector3(-162, 8, 82),
+        new THREE.Vector3(-4, 9, -38),
+        new THREE.Vector3(-8, 6, -68),
+        new THREE.Vector3(80, 4, -34),
+        new THREE.Vector3(158, 8, 12),
+        new THREE.Vector3(12, 8, 36)
       ],
       false
     );

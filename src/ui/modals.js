@@ -111,7 +111,7 @@ export class ModalManager {
       '📚 首经贸图书馆自习室',
       `
         <div class="scene-stage">
-          <div style="font-size:13px;color:#9fd8cb;">沉浸式期末周自习室 · 窗外是金秋银杏与玉琢桥</div>
+          <div style="font-size:13px;color:#9fd8cb;">沉浸式期末周自习室 · 窗外是金秋银杏与青春广场</div>
           <div id="pomo-clock" class="pomodoro-clock">25:00</div>
           <div style="font-size:13px;color:#c7d2e6;">“崇德尚能，经世济民”——保持专注，高分稳过！</div>
           <div class="btn-row">
@@ -164,7 +164,7 @@ export class ModalManager {
 
       this.bodyEl.innerHTML = `
         <div class="scene-stage">
-          <div style="font-size:14px;color:#ffd886;">🍜 第一食堂（“亚洲第一大食堂”）· 今日吃什么盲盒</div>
+          <div style="font-size:14px;color:#ffd886;">🍜 首经贸第二/第三餐厅 · 今日吃什么盲盒</div>
           <div style="margin:10px 0;font-size:15px;">
             ${
               picked
@@ -186,7 +186,7 @@ export class ModalManager {
       });
     };
 
-    this.open('🍜 首经贸第一食堂 · 风味盲盒', '');
+    this.open('🍜 首经贸校园食堂 · 风味盲盒', '');
     renderContent();
   }
 

@@ -15,7 +15,6 @@ export class CampusWorld {
     this.roofMaterials = [];
     this.catGroups = [];
     this.snowParticles = null;
-    this.waterMesh = null;
     this.skinIndex = 0;
     this.isNight = false;
 
@@ -23,14 +22,14 @@ export class CampusWorld {
     this.nightWindowTex = createWindowTexture(true, '#182436');
 
     this._buildGroundAndRoads();
-    this._buildPerimeterWalls();
-    this._buildSouthGate();
-    this._buildChongdePlaza();
-    this._buildLibrary();
-    this._buildAcademicBuildings();
-    this._buildLakeAndBridge();
-    this._buildCanteensAndDorms();
-    this._buildSportsArea();
+    this._buildPerimeterWallsAndGates();
+    this._buildSouthCenterArea(); // 崇德广场·博学楼·栋梁广场·停车场
+    this._buildSouthWestArea();   // 敏行楼·博远楼(琢玉讲堂)·博纳楼·驼韵广场
+    this._buildSouthEastArea();   // 第三餐厅·体育馆
+    this._buildNorthCoreArea();   // 经贸广场·诚明/慎思/行知/明辨楼·图书馆·青春广场
+    this._buildNorthLifeArea();   // 大学生活动中心·1~4/6/7号公寓·第二餐厅·浴室
+    this._buildNorthEastSports(); // 主体育场(带看台)·室外篮球场·乒羽馆·气膜馆
+    this._buildAdjacentCampuses();// 启铸恭温楼(原华侨学院)·赛欧公寓
     this._buildTreesAndLamps();
     this._buildCampusCats();
     this._buildSnowSystem();
@@ -73,335 +72,212 @@ export class CampusWorld {
     return mat;
   }
 
+  _addRoadSegment(x, z, w, d, y = 0.03, color = null) {
+    const isHorizontal = w > d;
+    const len = isHorizontal ? w : d;
+    const width = isHorizontal ? d : w;
+    let mat;
+    if (color) {
+      mat = new THREE.MeshStandardMaterial({ color, roughness: 0.9 });
+    } else {
+      const tex = createRoadTexture();
+      tex.repeat.set(1, Math.max(2, Math.round(len / 14)));
+      mat = new THREE.MeshStandardMaterial({ map: tex, roughness: 0.88 });
+    }
+    const mesh = new THREE.Mesh(new THREE.PlaneGeometry(width, len), mat);
+    mesh.rotation.x = -Math.PI / 2;
+    if (isHorizontal) mesh.rotation.z = Math.PI / 2;
+    mesh.position.set(x, y, z);
+    mesh.receiveShadow = true;
+    this.scene.add(mesh);
+  }
+
   _buildGroundAndRoads() {
-    // Base grass lawn
+    // Base grass lawn covering main campus + adjacent Qizhu & Saiou compounds
     const ground = new THREE.Mesh(
-      new THREE.PlaneGeometry(420, 420),
+      new THREE.PlaneGeometry(480, 400),
       new THREE.MeshStandardMaterial({ color: 0x4f7d3a, roughness: 0.95 })
     );
     ground.rotation.x = -Math.PI / 2;
     ground.receiveShadow = true;
     this.scene.add(ground);
 
-    const roadTexMain = createRoadTexture();
-    roadTexMain.repeat.set(1, 24);
-    const roadMatMain = new THREE.MeshStandardMaterial({ map: roadTexMain, roughness: 0.88 });
+    // 4 Perimeter City Roads: 首经贸北路 / 首经贸南路 / 樊羊路 / 芳菲路 / 首经贸中街
+    this._addRoadSegment(0, -132, 410, 12, 0.024);   // 首经贸北路
+    this._addRoadSegment(0, 136, 410, 12, 0.024);    // 首经贸南路
+    this._addRoadSegment(-124, 2, 12, 280, 0.025);   // 樊羊路
+    this._addRoadSegment(116, 2, 12, 280, 0.025);    // 芳菲路
+    this._addRoadSegment(156, 46, 80, 10, 0.024);    // 首经贸中街
 
-    // Central North-South Boulevard ("首经贸长安街")
-    const mainRoad = new THREE.Mesh(new THREE.PlaneGeometry(14, 300), roadMatMain);
-    mainRoad.rotation.x = -Math.PI / 2;
-    mainRoad.position.set(0, 0.03, 18);
-    mainRoad.receiveShadow = true;
-    this.scene.add(mainRoad);
+    // Major Internal East-West Artery: 光华路 (z = 42)
+    this._addRoadSegment(-4, 42, 240, 10, 0.032);
+    // Sidewalks along 光华路
+    this._addRoadSegment(-4, 35.5, 224, 3, 0.026, 0xc4bcb2);
+    this._addRoadSegment(-4, 48.5, 224, 3, 0.026, 0xc4bcb2);
 
-    // Sidewalks along main avenue
-    const sidewalkMat = new THREE.MeshStandardMaterial({ color: 0xc2bab0, roughness: 0.9 });
-    [-9.5, 9.5].forEach((sx) => {
-      const sw = new THREE.Mesh(new THREE.PlaneGeometry(4.5, 290), sidewalkMat);
-      sw.rotation.x = -Math.PI / 2;
-      sw.position.set(sx, 0.025, 18);
-      sw.receiveShadow = true;
-      this.scene.add(sw);
-    });
+    // Major Internal North-South Arteries:
+    this._addRoadSegment(40, 18, 9, 236, 0.031);     // 枣林路 (直通南门)
+    this._addRoadSegment(-22, -38, 7, 160, 0.03);    // 金台路 (北区西中轴)
+    this._addRoadSegment(-36, 86, 7, 94, 0.03);      // 博远路 (南区西中轴)
+    this._addRoadSegment(-54, -26, 6, 136, 0.028);   // 阳明路 (宿舍西侧路)
 
-    // Horizontal cross roads
-    const roadTexCross = createRoadTexture();
-    roadTexCross.repeat.set(1, 18);
-    const roadMatCross = new THREE.MeshStandardMaterial({ map: roadTexCross, roughness: 0.88 });
+    // Internal Cross Roads:
+    this._addRoadSegment(-12, -92, 104, 6, 0.029);   // 诚明路 / 慎思路
+    this._addRoadSegment(-6, -58, 96, 6, 0.029);     // 行知路
+    this._addRoadSegment(-18, -18, 118, 6, 0.029);   // 春华路
+    this._addRoadSegment(-72, 68, 72, 5.5, 0.029);   // 敏行路
+    this._addRoadSegment(2, 92, 76, 5.5, 0.029);     // 博学路
+    this._addRoadSegment(-34, 104, 148, 5.5, 0.029); // 博纳路
 
-    [126, 36, -24, -84].forEach((rz) => {
-      const road = new THREE.Mesh(new THREE.PlaneGeometry(10, 270), roadMatCross);
-      road.rotation.x = -Math.PI / 2;
-      road.rotation.z = Math.PI / 2;
-      road.position.set(0, 0.028, rz);
-      road.receiveShadow = true;
-      this.scene.add(road);
-    });
-
-    // West & East ring roads
-    [-86, 86].forEach((rx) => {
-      const road = new THREE.Mesh(new THREE.PlaneGeometry(9, 220), roadMatMain);
-      road.rotation.x = -Math.PI / 2;
-      road.position.set(rx, 0.027, 16);
-      road.receiveShadow = true;
-      this.scene.add(road);
-    });
+    // Connecting access paths to 西门 & 启铸恭温楼 & 赛欧公寓
+    this._addRoadSegment(-124, 82, 40, 8, 0.031);    // 西门 <-> 华侨学院东门
+    this._addRoadSegment(124, 14, 30, 7, 0.031);     // 芳菲路 <-> 赛欧公寓西门
   }
 
-  _buildPerimeterWalls() {
-    const wallMat = this._makePrimaryMat();
-    const capMat = this._makeSecondaryMat();
-
-    // South wall split around South Gate
-    const segments = [
-      { x: -86, z: 146, w: 142, d: 1.5 },
-      { x: 86, z: 146, w: 142, d: 1.5 },
-      { x: 0, z: -132, w: 314, d: 1.5 },
-      { x: -156, z: 7, w: 1.5, d: 280 },
-      { x: 156, z: 7, w: 1.5, d: 280 }
-    ];
-
-    segments.forEach((s) => {
-      const wall = new THREE.Mesh(new THREE.BoxGeometry(s.w, 3.2, s.d), wallMat);
-      wall.position.set(s.x, 1.6, s.z);
-      wall.castShadow = true;
-      wall.receiveShadow = true;
-      this.scene.add(wall);
-
-      const cap = new THREE.Mesh(new THREE.BoxGeometry(s.w + 0.4, 0.35, s.d + 0.4), capMat);
-      cap.position.set(s.x, 3.35, s.z);
-      this.scene.add(cap);
-    });
-  }
-
-  _buildSouthGate() {
+  _buildGate({ x, z, rotY = 0, title, subtitle, width = 20, grand = false }) {
     const group = new THREE.Group();
-    group.position.set(0, 0, 145);
+    group.position.set(x, 0, z);
+    group.rotation.y = rotY;
 
     const brickMat = this._makePrimaryMat();
     const stoneMat = this._makeSecondaryMat();
+    const halfSpan = width / 2;
+    const h = grand ? 15 : 10.5;
+    const pw = grand ? 3.8 : 2.6;
 
-    // Two grand red-brick pillars flanking the main avenue
-    [-11.5, 11.5].forEach((px) => {
-      const pillar = new THREE.Mesh(new THREE.BoxGeometry(4.2, 17, 4.2), brickMat);
-      pillar.position.set(px, 8.5, 0);
+    [-halfSpan, halfSpan].forEach((px) => {
+      const pillar = new THREE.Mesh(new THREE.BoxGeometry(pw, h, pw), brickMat);
+      pillar.position.set(px, h / 2, 0);
       pillar.castShadow = true;
       pillar.receiveShadow = true;
       group.add(pillar);
 
-      const base = new THREE.Mesh(new THREE.BoxGeometry(5.2, 2.2, 5.2), stoneMat);
-      base.position.set(px, 1.1, 0);
+      const base = new THREE.Mesh(new THREE.BoxGeometry(pw + 0.8, 1.8, pw + 0.8), stoneMat);
+      base.position.set(px, 0.9, 0);
       group.add(base);
 
-      this._addCollider(px, 145, 2.6, 2.6);
+      // Compute world collider for pillar
+      const wx = x + Math.cos(rotY) * px;
+      const wz = z - Math.sin(rotY) * px;
+      this._addCollider(wx, wz, pw * 0.55, pw * 0.55);
     });
 
-    // Top lintel & ceremonial arch beam
-    const lintel = new THREE.Mesh(new THREE.BoxGeometry(28.5, 3.6, 4.6), brickMat);
-    lintel.position.set(0, 17.5, 0);
+    const lintel = new THREE.Mesh(new THREE.BoxGeometry(width + pw + 1.5, grand ? 3.2 : 2.2, pw + 0.4), brickMat);
+    lintel.position.set(0, h + (grand ? 0.6 : 0.4), 0);
     lintel.castShadow = true;
     group.add(lintel);
 
-    const crown = new THREE.Mesh(new THREE.BoxGeometry(30, 0.8, 5.2), stoneMat);
-    crown.position.set(0, 19.6, 0);
+    const crown = new THREE.Mesh(new THREE.BoxGeometry(width + pw + 2.6, 0.7, pw + 1), stoneMat);
+    crown.position.set(0, h + (grand ? 2.4 : 1.7), 0);
     group.add(crown);
 
-    // Main University Signboard on both sides of the gate
-    const signTex = createSignTexture('首都经济贸易大学', {
-      subtitle: 'CAPITAL UNIVERSITY OF ECONOMICS AND BUSINESS',
+    const signTex = createSignTexture(title, {
+      subtitle: subtitle || '',
       width: 768,
       height: 160,
-      fontSize: 58
+      fontSize: grand ? 56 : 48
     });
     const signMat = new THREE.MeshStandardMaterial({ map: signTex, roughness: 0.4 });
-    [2.38, -2.38].forEach((sz, idx) => {
-      const sign = new THREE.Mesh(new THREE.PlaneGeometry(18, 3.4), signMat);
-      sign.position.set(0, 17.5, sz);
+    const signW = grand ? 16 : 11;
+    const signH = grand ? 3.0 : 2.0;
+    const offsetZ = (pw + 0.4) / 2 + 0.08;
+    [offsetZ, -offsetZ].forEach((sz, idx) => {
+      const sign = new THREE.Mesh(new THREE.PlaneGeometry(signW, signH), signMat);
+      sign.position.set(0, h + (grand ? 0.6 : 0.4), sz);
       if (idx === 1) sign.rotation.y = Math.PI;
       group.add(sign);
     });
 
-    // Guard house on west side
-    const guard = new THREE.Mesh(new THREE.BoxGeometry(5.5, 3.6, 4.5), stoneMat);
-    guard.position.set(-16.5, 1.8, 1.2);
-    guard.castShadow = true;
-    group.add(guard);
-    this._addCollider(-16.5, 146.2, 3, 2.5);
-
-    // Two stylized stone lions in front
-    [-14.5, 14.5].forEach((lx) => {
-      const ped = new THREE.Mesh(new THREE.BoxGeometry(2.2, 1.6, 2.2), stoneMat);
-      ped.position.set(lx, 0.8, 4.8);
-      group.add(ped);
-      const lion = new THREE.Mesh(new THREE.DodecahedronGeometry(0.95, 0), stoneMat);
-      lion.position.set(lx, 2.3, 4.8);
-      lion.castShadow = true;
-      group.add(lion);
-      this._addCollider(lx, 149.8, 1.3, 1.3);
-    });
-
     this.scene.add(group);
   }
 
-  _buildChongdePlaza() {
-    const group = new THREE.Group();
-    group.position.set(0, 0, 96);
+  _buildPerimeterWallsAndGates() {
+    const wallMat = this._makePrimaryMat();
+    const capMat = this._makeSecondaryMat();
 
-    // Circular ceremonial stone plaza
-    const plaza = new THREE.Mesh(
-      new THREE.CylinderGeometry(18, 18.4, 0.22, 48),
-      new THREE.MeshStandardMaterial({ color: 0xd4cbc0, roughness: 0.85 })
-    );
-    plaza.position.y = 0.11;
-    plaza.receiveShadow = true;
-    group.add(plaza);
+    // Main campus perimeter: x in [-114, 106], z in [-120, 128]
+    const segments = [
+      // North wall (z = -120), gap for 北门 at x = -8 (-20..4)
+      { x: -67, z: -120, w: 94, d: 1.4 },
+      { x: 55, z: -120, w: 102, d: 1.4 },
+      // South wall (z = 128), gap for 南门 at x = 40 (28..52)
+      { x: -43, z: 128, w: 142, d: 1.4 },
+      { x: 79, z: 128, w: 54, d: 1.4 },
+      // West wall (x = -114), gaps for 光华路 (z=42, 35..49) & 西门 (z=82, 74..90)
+      { x: -114, z: -42.5, w: 1.4, d: 155 },
+      { x: -114, z: 61.5, w: 1.4, d: 25 },
+      { x: -114, z: 109, w: 1.4, d: 38 },
+      // East wall (x = 106), gap for 东门 (z=46, 38..54)
+      { x: 106, z: -41, w: 1.4, d: 158 },
+      { x: 106, z: 91, w: 1.4, d: 74 }
+    ];
 
-    const innerRing = new THREE.Mesh(
-      new THREE.CylinderGeometry(10, 10, 0.25, 36),
-      new THREE.MeshStandardMaterial({ color: 0xb99d7a, roughness: 0.8 })
-    );
-    innerRing.position.y = 0.13;
-    innerRing.receiveShadow = true;
-    group.add(innerRing);
+    segments.forEach((s) => {
+      const wall = new THREE.Mesh(new THREE.BoxGeometry(s.w, 2.8, s.d), wallMat);
+      wall.position.set(s.x, 1.4, s.z);
+      wall.castShadow = true;
+      wall.receiveShadow = true;
+      this.scene.add(wall);
 
-    // Granite Pedestal for 《骆驼》 Sculpture
-    const ped = new THREE.Mesh(
-      new THREE.BoxGeometry(6.5, 2.2, 4.2),
-      new THREE.MeshStandardMaterial({ color: 0x5c5854, roughness: 0.7 })
-    );
-    ped.position.y = 1.2;
-    ped.castShadow = true;
-    ped.receiveShadow = true;
-    group.add(ped);
-    this._addCollider(0, 96, 3.6, 2.5);
-
-    // Bronze 《骆驼》 Sculpture (stylized 3D camel)
-    const bronzeMat = new THREE.MeshStandardMaterial({
-      color: 0x6e4f2c,
-      roughness: 0.35,
-      metalness: 0.78
-    });
-    const camel = new THREE.Group();
-    camel.position.y = 2.3;
-
-    const torso = new THREE.Mesh(new THREE.BoxGeometry(3.4, 1.5, 1.35), bronzeMat);
-    torso.position.set(0, 2.1, 0);
-    torso.castShadow = true;
-    camel.add(torso);
-
-    // Two humps
-    [-0.75, 0.75].forEach((hx) => {
-      const hump = new THREE.Mesh(new THREE.SphereGeometry(0.78, 12, 10), bronzeMat);
-      hump.scale.set(1, 1.15, 0.82);
-      hump.position.set(hx, 3.1, 0);
-      hump.castShadow = true;
-      camel.add(hump);
+      const cap = new THREE.Mesh(new THREE.BoxGeometry(s.w + 0.3, 0.3, s.d + 0.3), capMat);
+      cap.position.set(s.x, 2.95, s.z);
+      this.scene.add(cap);
     });
 
-    // Neck & Head facing South (towards gate)
-    const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.45, 2.1, 10), bronzeMat);
-    neck.position.set(1.9, 3.0, 0);
-    neck.rotation.z = -0.55;
-    neck.castShadow = true;
-    camel.add(neck);
-
-    const head = new THREE.Mesh(new THREE.BoxGeometry(1.15, 0.65, 0.6), bronzeMat);
-    head.position.set(2.65, 3.9, 0);
-    head.castShadow = true;
-    camel.add(head);
-
-    // 4 legs
-    [
-      [-1.2, 0.95, 0.45],
-      [-1.2, 0.95, -0.45],
-      [1.2, 0.95, 0.45],
-      [1.2, 0.95, -0.45]
-    ].forEach(([lx, ly, lz]) => {
-      const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.15, 2.0, 8), bronzeMat);
-      leg.position.set(lx, ly, lz);
-      leg.castShadow = true;
-      camel.add(leg);
+    // Campus Gates
+    this._buildGate({
+      x: 40,
+      z: 128,
+      rotY: 0,
+      title: '首都经济贸易大学 · 南门',
+      subtitle: 'CAPITAL UNIVERSITY OF ECONOMICS AND BUSINESS',
+      width: 22,
+      grand: true
     });
-
-    camel.rotation.y = -Math.PI / 2;
-    group.add(camel);
-
-    // Motto plaque on pedestal
-    const mottoTex = createSignTexture('崇德尚能 · 经世济民', {
-      subtitle: '首都经济贸易大学 · 骆驼精神',
-      bgColor: '#3a2c22',
-      borderColor: '#d4a957',
-      width: 512,
-      height: 128,
-      fontSize: 40
+    this._buildGate({
+      x: -8,
+      z: -120,
+      rotY: 0,
+      title: '首都经济贸易大学 · 北门',
+      subtitle: 'CUEB NORTH GATE · 经贸广场',
+      width: 20,
+      grand: true
     });
-    const mottoPlate = new THREE.Mesh(
-      new THREE.PlaneGeometry(5.2, 1.3),
-      new THREE.MeshStandardMaterial({ map: mottoTex, roughness: 0.4 })
-    );
-    mottoPlate.position.set(0, 1.25, 2.13);
-    group.add(mottoPlate);
-
-    this.scene.add(group);
+    this._buildGate({
+      x: 106,
+      z: 46,
+      rotY: Math.PI / 2,
+      title: '东门',
+      subtitle: 'EAST GATE · 芳菲路',
+      width: 14
+    });
+    this._buildGate({
+      x: -114,
+      z: 82,
+      rotY: Math.PI / 2,
+      title: '西门',
+      subtitle: 'WEST GATE · 樊羊路',
+      width: 14
+    });
+    this._buildGate({
+      x: -134,
+      z: 82,
+      rotY: Math.PI / 2,
+      title: '华侨学院东门',
+      subtitle: '启铸恭温楼',
+      width: 12
+    });
+    this._buildGate({
+      x: 126,
+      z: 14,
+      rotY: Math.PI / 2,
+      title: '赛欧公寓西门',
+      subtitle: 'SAIOU APARTMENT',
+      width: 12
+    });
   }
 
-  _buildLibrary() {
-    const group = new THREE.Group();
-    group.position.set(0, 0, 12);
-
-    const brickMat = this._makePrimaryMat();
-    const stoneMat = this._makeSecondaryMat();
-    const roofMat = this._makeRoofMat();
-    const winMat = this._makeWindowMat(6, 3);
-
-    // Grand steps
-    const steps = new THREE.Mesh(new THREE.BoxGeometry(24, 1.2, 6), stoneMat);
-    steps.position.set(0, 0.6, 12);
-    steps.receiveShadow = true;
-    group.add(steps);
-
-    // Main central body
-    const main = new THREE.Mesh(new THREE.BoxGeometry(36, 18, 20), brickMat);
-    main.position.set(0, 9.2, 0);
-    main.castShadow = true;
-    main.receiveShadow = true;
-    group.add(main);
-
-    // Left & right symmetric wings
-    [-23, 23].forEach((wx) => {
-      const wing = new THREE.Mesh(new THREE.BoxGeometry(12, 14, 16), stoneMat);
-      wing.position.set(wx, 7, 1);
-      wing.castShadow = true;
-      wing.receiveShadow = true;
-      group.add(wing);
-
-      const wingWin = new THREE.Mesh(new THREE.PlaneGeometry(10, 10), winMat);
-      wingWin.position.set(wx, 7.5, 9.06);
-      group.add(wingWin);
-    });
-
-    // Central glass atrium facade
-    const glassMat = new THREE.MeshStandardMaterial({
-      color: 0x3b6998,
-      roughness: 0.15,
-      metalness: 0.65
-    });
-    const atrium = new THREE.Mesh(new THREE.BoxGeometry(16, 15.5, 1.4), glassMat);
-    atrium.position.set(0, 8.8, 9.8);
-    group.add(atrium);
-
-    // Columns
-    [-9.5, -5.5, 5.5, 9.5].forEach((cx) => {
-      const col = new THREE.Mesh(new THREE.CylinderGeometry(0.55, 0.62, 15, 12), stoneMat);
-      col.position.set(cx, 8, 10.6);
-      col.castShadow = true;
-      group.add(col);
-    });
-
-    // Roof crown
-    const roof = new THREE.Mesh(new THREE.BoxGeometry(38, 1.6, 22), roofMat);
-    roof.position.set(0, 18.8, 0);
-    group.add(roof);
-
-    // Sign
-    const signTex = createSignTexture('图书馆', {
-      subtitle: 'CUEB LIBRARY',
-      width: 384,
-      height: 112,
-      fontSize: 48
-    });
-    const sign = new THREE.Mesh(
-      new THREE.PlaneGeometry(9, 2.5),
-      new THREE.MeshStandardMaterial({ map: signTex })
-    );
-    sign.position.set(0, 16.5, 10.65);
-    group.add(sign);
-
-    this._addCollider(0, 12, 30, 12);
-    this.scene.add(group);
-  }
-
-  _buildStandardBuilding({ name, subtitle, x, z, w, h, d, rotY = 0, useStone = false }) {
+  _buildStandardBuilding({ name, subtitle, x, z, w, h, d, rotY = 0, useStone = false, signFront = true }) {
     const group = new THREE.Group();
     group.position.set(x, 0, z);
     group.rotation.y = rotY;
@@ -417,208 +293,626 @@ export class CampusWorld {
     body.receiveShadow = true;
     group.add(body);
 
-    const roof = new THREE.Mesh(new THREE.BoxGeometry(w + 1.2, 1.1, d + 1.2), roofMat);
-    roof.position.y = h + 0.55;
+    const roof = new THREE.Mesh(new THREE.BoxGeometry(w + 1.0, 1.0, d + 1.0), roofMat);
+    roof.position.y = h + 0.5;
     group.add(roof);
 
-    const base = new THREE.Mesh(new THREE.BoxGeometry(w + 0.6, 1.2, d + 0.6), trimMat);
-    base.position.y = 0.6;
+    const base = new THREE.Mesh(new THREE.BoxGeometry(w + 0.5, 1.1, d + 0.5), trimMat);
+    base.position.y = 0.55;
     group.add(base);
 
     // Front & back window planes
     [d / 2 + 0.08, -(d / 2 + 0.08)].forEach((wz, idx) => {
-      const win = new THREE.Mesh(new THREE.PlaneGeometry(w - 2.6, h - 3.2), winMatFront);
+      const win = new THREE.Mesh(new THREE.PlaneGeometry(Math.max(2, w - 2.4), Math.max(2, h - 3.0)), winMatFront);
       win.position.set(0, h / 2 + 0.3, wz);
       if (idx === 1) win.rotation.y = Math.PI;
       group.add(win);
     });
 
-    // Building name plaque facing front
-    const signTex = createSignTexture(name, {
-      subtitle: subtitle || '',
-      width: 448,
-      height: 112,
-      fontSize: 44
-    });
-    const sign = new THREE.Mesh(
-      new THREE.PlaneGeometry(Math.min(11, w * 0.45), 2.4),
-      new THREE.MeshStandardMaterial({ map: signTex })
-    );
-    sign.position.set(0, h - 1.4, d / 2 + 0.25);
-    group.add(sign);
+    if (signFront && name) {
+      const signTex = createSignTexture(name, {
+        subtitle: subtitle || '',
+        width: 448,
+        height: 112,
+        fontSize: 44
+      });
+      const signMat = new THREE.MeshStandardMaterial({ map: signTex });
+      const signW = Math.min(11, w * 0.55);
+      const sign = new THREE.Mesh(new THREE.PlaneGeometry(signW, 2.2), signMat);
+      sign.position.set(0, h - 1.3, d / 2 + 0.25);
+      group.add(sign);
+    }
 
-    const halfW = Math.abs(Math.cos(rotY)) * (w / 2) + Math.abs(Math.sin(rotY)) * (d / 2) + 0.6;
-    const halfD = Math.abs(Math.sin(rotY)) * (w / 2) + Math.abs(Math.cos(rotY)) * (d / 2) + 0.6;
+    const halfW = Math.abs(Math.cos(rotY)) * (w / 2) + Math.abs(Math.sin(rotY)) * (d / 2) + 0.5;
+    const halfD = Math.abs(Math.sin(rotY)) * (w / 2) + Math.abs(Math.cos(rotY)) * (d / 2) + 0.5;
     this._addCollider(x, z, halfW, halfD);
 
     this.scene.add(group);
   }
 
-  _buildAcademicBuildings() {
-    this._buildStandardBuilding({ name: '博学楼', subtitle: '学术报告厅 · 教学楼', x: -56, z: 36, w: 28, h: 15, d: 14, rotY: Math.PI / 2 });
-    this._buildStandardBuilding({ name: '博纳楼', subtitle: '综合办公楼', x: 56, z: 36, w: 28, h: 15, d: 14, rotY: -Math.PI / 2, useStone: true });
-    this._buildStandardBuilding({ name: '博远楼', subtitle: '校友之家 · 综合楼', x: -58, z: -24, w: 28, h: 16, d: 14, rotY: Math.PI / 2, useStone: true });
-    this._buildStandardBuilding({ name: '启铸恭温楼', subtitle: '研究生院 · 原华侨学院', x: 58, z: -24, w: 30, h: 17, d: 15, rotY: -Math.PI / 2 });
-    this._buildStandardBuilding({ name: '慎思楼', subtitle: '本科教学楼', x: -56, z: -84, w: 28, h: 14, d: 14, rotY: 0 });
-    this._buildStandardBuilding({ name: '明辨楼', subtitle: '本科教学楼', x: 56, z: -84, w: 28, h: 14, d: 14, rotY: 0, useStone: true });
-  }
+  _buildSouthCenterArea() {
+    // 1. 崇德广场 · 《骆驼》雕塑 (x: 2, z: 56 — right in front of 博学楼!)
+    const plazaGroup = new THREE.Group();
+    plazaGroup.position.set(2, 0, 56);
 
-  _buildLakeAndBridge() {
-    const group = new THREE.Group();
-    group.position.set(0, 0, -52);
-
-    // Scenic lake ("景湖")
-    const waterMat = new THREE.MeshStandardMaterial({
-      color: 0x2b7a9b,
-      roughness: 0.12,
-      metalness: 0.35,
-      transparent: true,
-      opacity: 0.88
-    });
-    const lake = new THREE.Mesh(new THREE.CylinderGeometry(24, 24, 0.25, 40), waterMat);
-    lake.scale.set(1.25, 1, 0.68);
-    lake.position.y = 0.08;
-    group.add(lake);
-    this.waterMesh = lake;
-
-    // Stone bank ring
-    const bank = new THREE.Mesh(
-      new THREE.TorusGeometry(24, 0.7, 8, 48),
-      new THREE.MeshStandardMaterial({ color: 0xaba296, roughness: 0.9 })
+    const plaza = new THREE.Mesh(
+      new THREE.BoxGeometry(28, 0.2, 16),
+      new THREE.MeshStandardMaterial({ color: 0xd4cbc0, roughness: 0.85 })
     );
-    bank.rotation.x = Math.PI / 2;
-    bank.scale.set(1.25, 0.68, 1);
-    bank.position.y = 0.2;
-    group.add(bank);
+    plaza.position.y = 0.1;
+    plaza.receiveShadow = true;
+    plazaGroup.add(plaza);
 
-    // Yuzhuo Bridge ("玉琢桥") spanning north-south over lake
-    const stoneMat = new THREE.MeshStandardMaterial({ color: 0xe6e1d8, roughness: 0.65 });
-    const bridgeDeck = new THREE.Mesh(new THREE.BoxGeometry(6.5, 0.7, 34), stoneMat);
-    bridgeDeck.position.set(0, 0.85, 0);
-    bridgeDeck.castShadow = true;
-    bridgeDeck.receiveShadow = true;
-    group.add(bridgeDeck);
+    const innerRing = new THREE.Mesh(
+      new THREE.CylinderGeometry(6.2, 6.4, 0.24, 32),
+      new THREE.MeshStandardMaterial({ color: 0xb99d7a, roughness: 0.8 })
+    );
+    innerRing.position.y = 0.13;
+    innerRing.receiveShadow = true;
+    plazaGroup.add(innerRing);
 
-    [-3.0, 3.0].forEach((bx) => {
-      const rail = new THREE.Mesh(new THREE.BoxGeometry(0.35, 1.1, 34), stoneMat);
-      rail.position.set(bx, 1.65, 0);
-      group.add(rail);
+    const ped = new THREE.Mesh(
+      new THREE.BoxGeometry(5.6, 2.0, 3.6),
+      new THREE.MeshStandardMaterial({ color: 0x5c5854, roughness: 0.7 })
+    );
+    ped.position.y = 1.1;
+    ped.castShadow = true;
+    ped.receiveShadow = true;
+    plazaGroup.add(ped);
+    this._addCollider(2, 56, 3.1, 2.2);
+
+    // Bronze 《骆驼》 Sculpture
+    const bronzeMat = new THREE.MeshStandardMaterial({ color: 0x6e4f2c, roughness: 0.35, metalness: 0.78 });
+    const camel = new THREE.Group();
+    camel.position.y = 2.1;
+
+    const torso = new THREE.Mesh(new THREE.BoxGeometry(3.0, 1.35, 1.2), bronzeMat);
+    torso.position.set(0, 1.9, 0);
+    torso.castShadow = true;
+    camel.add(torso);
+
+    [-0.68, 0.68].forEach((hx) => {
+      const hump = new THREE.Mesh(new THREE.SphereGeometry(0.68, 12, 10), bronzeMat);
+      hump.scale.set(1, 1.15, 0.82);
+      hump.position.set(hx, 2.8, 0);
+      hump.castShadow = true;
+      camel.add(hump);
     });
 
-    // Lotus pads on lake
-    const lotusMat = new THREE.MeshStandardMaterial({ color: 0x3f8c4a, roughness: 0.75 });
-    for (let i = 0; i < 14; i++) {
-      const angle = (i / 14) * Math.PI * 2;
-      const dist = 11 + (i % 3) * 4;
-      const lx = Math.cos(angle) * dist * 1.15;
-      const lz = Math.sin(angle) * dist * 0.55;
-      if (Math.abs(lx) < 5) continue;
-      const pad = new THREE.Mesh(new THREE.CylinderGeometry(1.1, 1.1, 0.08, 12), lotusMat);
-      pad.position.set(lx, 0.24, lz);
-      group.add(pad);
+    const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.4, 1.9, 10), bronzeMat);
+    neck.position.set(1.7, 2.75, 0);
+    neck.rotation.z = -0.55;
+    neck.castShadow = true;
+    camel.add(neck);
+
+    const head = new THREE.Mesh(new THREE.BoxGeometry(1.0, 0.58, 0.55), bronzeMat);
+    head.position.set(2.35, 3.55, 0);
+    head.castShadow = true;
+    camel.add(head);
+
+    [
+      [-1.05, 0.85, 0.4],
+      [-1.05, 0.85, -0.4],
+      [1.05, 0.85, 0.4],
+      [1.05, 0.85, -0.4]
+    ].forEach(([lx, ly, lz]) => {
+      const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.14, 1.8, 8), bronzeMat);
+      leg.position.set(lx, ly, lz);
+      leg.castShadow = true;
+      camel.add(leg);
+    });
+    camel.rotation.y = Math.PI / 2; // Facing North toward 光华路
+    plazaGroup.add(camel);
+
+    const mottoTex = createSignTexture('崇德尚能 · 经世济民', {
+      subtitle: '崇德广场 · 首经贸骆驼精神',
+      bgColor: '#3a2c22',
+      borderColor: '#d4a957',
+      width: 512,
+      height: 128,
+      fontSize: 38
+    });
+    const mottoPlate = new THREE.Mesh(
+      new THREE.PlaneGeometry(4.8, 1.2),
+      new THREE.MeshStandardMaterial({ map: mottoTex, roughness: 0.4 })
+    );
+    mottoPlate.position.set(0, 1.15, -1.84);
+    mottoPlate.rotation.y = Math.PI;
+    plazaGroup.add(mottoPlate);
+    this.scene.add(plazaGroup);
+
+    // 2. 博学楼 (U-shaped main complex framing 崇德广场, x: 2, z: 74)
+    this._buildStandardBuilding({
+      name: '博学楼',
+      subtitle: '经济 · 会计 · 法学 · 人工智能学院',
+      x: 2,
+      z: 79,
+      w: 44,
+      h: 15,
+      d: 11,
+      rotY: Math.PI
+    });
+    this._buildStandardBuilding({
+      name: '',
+      x: -15,
+      z: 66,
+      w: 10,
+      h: 14,
+      d: 16,
+      rotY: 0,
+      signFront: false
+    });
+    this._buildStandardBuilding({
+      name: '',
+      x: 19,
+      z: 66,
+      w: 10,
+      h: 14,
+      d: 16,
+      rotY: 0,
+      signFront: false
+    });
+
+    // 3. 栋梁广场 · 栋梁柱 (west of 博学楼, x: -24, z: 82)
+    const dongliang = new THREE.Group();
+    dongliang.position.set(-25, 0, 82);
+    const dlBase = new THREE.Mesh(
+      new THREE.BoxGeometry(10, 0.22, 18),
+      new THREE.MeshStandardMaterial({ color: 0xc9c2b8, roughness: 0.85 })
+    );
+    dlBase.position.y = 0.11;
+    dlBase.receiveShadow = true;
+    dongliang.add(dlBase);
+
+    const pillarMat = this._makeSecondaryMat();
+    [-5, 0, 5].forEach((pz, i) => {
+      const h = 6.5 + (i === 1 ? 1.8 : 0);
+      const p = new THREE.Mesh(new THREE.CylinderGeometry(0.55, 0.65, h, 10), pillarMat);
+      p.position.set(0, h / 2 + 0.2, pz);
+      p.castShadow = true;
+      dongliang.add(p);
+    });
+    this.scene.add(dongliang);
+
+    // 4. 南区停车场 (south of 博纳路, x: 2, z: 116)
+    const parking = new THREE.Mesh(
+      new THREE.PlaneGeometry(52, 16),
+      new THREE.MeshStandardMaterial({ color: 0x676f7a, roughness: 0.92 })
+    );
+    parking.rotation.x = -Math.PI / 2;
+    parking.position.set(2, 0.03, 116);
+    parking.receiveShadow = true;
+    this.scene.add(parking);
+
+    const lineMat = new THREE.MeshBasicMaterial({ color: 0xdfe6f0 });
+    for (let px = -20; px <= 24; px += 5.5) {
+      const line = new THREE.Mesh(new THREE.PlaneGeometry(0.25, 5.5), lineMat);
+      line.rotation.x = -Math.PI / 2;
+      line.position.set(px, 0.04, 116);
+      this.scene.add(line);
     }
-
-    this.scene.add(group);
   }
 
-  _buildCanteensAndDorms() {
-    // First Canteen ("亚洲第一大食堂")
-    this._buildStandardBuilding({ name: '第一食堂', subtitle: '风味广场 · 干饭圣地', x: -112, z: -16, w: 30, h: 11, d: 20, rotY: Math.PI / 2 });
-    // Third Canteen
-    this._buildStandardBuilding({ name: '第三食堂', subtitle: '面食小炒餐厅', x: -112, z: -74, w: 24, h: 9.5, d: 16, rotY: Math.PI / 2, useStone: true });
-    // Dormitory Zone: 4号楼("鸳鸯楼"), 5号楼("公主楼"), 赛欧公寓
-    this._buildStandardBuilding({ name: '4号楼 · 鸳鸯楼', subtitle: '学生公寓', x: -112, z: 36, w: 26, h: 16, d: 13, rotY: Math.PI / 2 });
-    this._buildStandardBuilding({ name: '5号楼 · 公主楼', subtitle: '学生公寓', x: -112, z: 72, w: 26, h: 16, d: 13, rotY: Math.PI / 2, useStone: true });
-    this._buildStandardBuilding({ name: '赛欧学生公寓', subtitle: '生活园区', x: -112, z: 108, w: 26, h: 18, d: 13, rotY: Math.PI / 2 });
-  }
-
-  _buildSportsArea() {
-    // Main Stadium (east side, z = 36)
-    const stadium = new THREE.Group();
-    stadium.position.set(118, 0, 36);
-
-    const track = new THREE.Mesh(
-      new THREE.BoxGeometry(44, 0.14, 78),
-      new THREE.MeshStandardMaterial({ color: 0xb84637, roughness: 0.85 })
-    );
-    track.position.y = 0.07;
-    track.receiveShadow = true;
-    stadium.add(track);
-
-    const pitch = new THREE.Mesh(
-      new THREE.BoxGeometry(30, 0.18, 60),
-      new THREE.MeshStandardMaterial({ color: 0x3b8c40, roughness: 0.9 })
-    );
-    pitch.position.y = 0.09;
-    pitch.receiveShadow = true;
-    stadium.add(pitch);
-
-    // Center white circle
-    const ring = new THREE.Mesh(
-      new THREE.RingGeometry(5.5, 5.9, 32),
-      new THREE.MeshBasicMaterial({ color: 0xffffff, side: THREE.DoubleSide })
-    );
-    ring.rotation.x = -Math.PI / 2;
-    ring.position.y = 0.2;
-    stadium.add(ring);
-
-    // Soccer Goals
-    const postMat = new THREE.MeshStandardMaterial({ color: 0xf4f4f4, roughness: 0.4 });
-    [-28, 28].forEach((gz) => {
-      const crossbar = new THREE.Mesh(new THREE.BoxGeometry(8, 0.22, 0.22), postMat);
-      crossbar.position.set(0, 2.8, gz);
-      stadium.add(crossbar);
-      [-4, 4].forEach((gx) => {
-        const post = new THREE.Mesh(new THREE.BoxGeometry(0.22, 2.8, 0.22), postMat);
-        post.position.set(gx, 1.4, gz);
-        stadium.add(post);
-      });
+  _buildSouthWestArea() {
+    // 敏行楼 (south of 光华路, x: -74, z: 56)
+    this._buildStandardBuilding({
+      name: '敏行楼',
+      subtitle: '教学综合楼',
+      x: -74,
+      z: 56,
+      w: 44,
+      h: 13,
+      d: 11,
+      rotY: Math.PI
     });
 
-    this.scene.add(stadium);
+    // 琢玉讲堂 · 博远楼 (x: -64, z: 84)
+    this._buildStandardBuilding({
+      name: '博远楼',
+      subtitle: '校友之家 · 综合楼',
+      x: -54,
+      z: 84,
+      w: 18,
+      h: 15,
+      d: 18,
+      rotY: Math.PI / 2,
+      useStone: true
+    });
+    // Rounded 琢玉讲堂 attached to west side of 博远楼
+    const hallGroup = new THREE.Group();
+    hallGroup.position.set(-72, 0, 84);
+    const hallBody = new THREE.Mesh(new THREE.CylinderGeometry(11, 11.5, 11, 24), this._makePrimaryMat());
+    hallBody.position.y = 5.5;
+    hallBody.castShadow = true;
+    hallBody.receiveShadow = true;
+    hallGroup.add(hallBody);
+    const hallRoof = new THREE.Mesh(new THREE.CylinderGeometry(11.8, 11.8, 1.0, 24), this._makeRoofMat());
+    hallRoof.position.y = 11.4;
+    hallGroup.add(hallRoof);
+    const hallSign = new THREE.Mesh(
+      new THREE.PlaneGeometry(8, 2.0),
+      new THREE.MeshStandardMaterial({
+        map: createSignTexture('琢玉讲堂', { subtitle: 'ZHUOYU HALL', width: 384, height: 100, fontSize: 44 })
+      })
+    );
+    hallSign.position.set(0, 9.2, -11.6);
+    hallSign.rotation.y = Math.PI;
+    hallGroup.add(hallSign);
+    this._addCollider(-72, 84, 11.5, 11.5);
+    this.scene.add(hallGroup);
 
-    // Gymnasium (north-east, z = -28)
+    // 驼韵广场 (west of 琢玉讲堂, x: -96, z: 86)
+    const tuoyun = new THREE.Mesh(
+      new THREE.CylinderGeometry(11, 11, 0.16, 32),
+      new THREE.MeshStandardMaterial({ color: 0xc2b8a8, roughness: 0.88 })
+    );
+    tuoyun.position.set(-96, 0.08, 86);
+    tuoyun.receiveShadow = true;
+    this.scene.add(tuoyun);
+
+    // 博纳楼 (south of 博纳路, along 首经贸南路, x: -74, z: 116)
+    this._buildStandardBuilding({
+      name: '博纳楼',
+      subtitle: '综合办公楼',
+      x: -74,
+      z: 116,
+      w: 44,
+      h: 13,
+      d: 11,
+      rotY: Math.PI,
+      useStone: true
+    });
+  }
+
+  _buildSouthEastArea() {
+    // 第三餐厅 (south of 光华路, east of 枣林路, x: 76, z: 64)
+    this._buildStandardBuilding({
+      name: '第三餐厅',
+      subtitle: '美食广场 · 东门旁',
+      x: 76,
+      z: 64,
+      w: 26,
+      h: 11,
+      d: 18,
+      rotY: -Math.PI / 2
+    });
+
+    // 体育馆 (south of 第三餐厅, SE corner, x: 76, z: 102)
     const gymGroup = new THREE.Group();
-    gymGroup.position.set(120, 0, -24);
-    const gymBody = new THREE.Mesh(new THREE.BoxGeometry(28, 11, 22), this._makeSecondaryMat());
+    gymGroup.position.set(76, 0, 102);
+
+    const gymBody = new THREE.Mesh(new THREE.BoxGeometry(34, 11, 26), this._makePrimaryMat());
     gymBody.position.y = 5.5;
     gymBody.castShadow = true;
+    gymBody.receiveShadow = true;
     gymGroup.add(gymBody);
 
     const gymRoof = new THREE.Mesh(
-      new THREE.CylinderGeometry(12, 12, 29, 16, 1, false, 0, Math.PI),
+      new THREE.CylinderGeometry(14, 14, 35, 18, 1, false, 0, Math.PI),
       this._makeRoofMat()
     );
     gymRoof.rotation.z = Math.PI / 2;
     gymRoof.position.y = 11;
-    gymRoof.scale.set(0.45, 1, 1);
+    gymRoof.scale.set(0.42, 1, 1);
     gymGroup.add(gymRoof);
 
     const gymSign = new THREE.Mesh(
-      new THREE.PlaneGeometry(10, 2.5),
+      new THREE.PlaneGeometry(11, 2.6),
       new THREE.MeshStandardMaterial({
-        map: createSignTexture('体育馆', { subtitle: 'CUEB GYMNASIUM', width: 384, height: 112, fontSize: 46 })
+        map: createSignTexture('体育馆', { subtitle: 'CUEB GYMNASIUM', width: 420, height: 112, fontSize: 48 })
       })
     );
     gymSign.rotation.y = -Math.PI / 2;
-    gymSign.position.set(-14.2, 8, 0);
+    gymSign.position.set(-17.2, 8.2, 0);
     gymGroup.add(gymSign);
 
-    this._addCollider(120, -24, 14.5, 11.5);
+    this._addCollider(76, 102, 17.5, 13.5);
     this.scene.add(gymGroup);
+  }
 
-    // Outdoor Basketball Court (z = -56)
+  _buildNorthCoreArea() {
+    // 经贸广场 (inside 北门, x: -8, z: -86)
+    const jmPlaza = new THREE.Mesh(
+      new THREE.BoxGeometry(20, 0.18, 42),
+      new THREE.MeshStandardMaterial({ color: 0xd1c8bc, roughness: 0.86 })
+    );
+    jmPlaza.position.set(-8, 0.09, -86);
+    jmPlaza.receiveShadow = true;
+    this.scene.add(jmPlaza);
+
+    const jmLawn = new THREE.Mesh(
+      new THREE.CylinderGeometry(6, 6, 0.22, 24),
+      new THREE.MeshStandardMaterial({ color: 0x4b873e, roughness: 0.9 })
+    );
+    jmLawn.position.set(-8, 0.12, -82);
+    this.scene.add(jmLawn);
+
+    // 诚明楼 (NW of 北门, x: -44, z: -105)
+    this._buildStandardBuilding({
+      name: '诚明楼',
+      subtitle: '金融 · 统计 · 工商管理',
+      x: -44,
+      z: -105,
+      w: 28,
+      h: 14,
+      d: 13,
+      rotY: 0
+    });
+
+    // 慎思楼 (NE of 北门, x: 20, z: -105)
+    this._buildStandardBuilding({
+      name: '慎思楼',
+      subtitle: '本科教学楼',
+      x: 20,
+      z: -105,
+      w: 28,
+      h: 14,
+      d: 13,
+      rotY: 0,
+      useStone: true
+    });
+
+    // 行知楼 (west of 经贸广场, x: -38, z: -74)
+    this._buildStandardBuilding({
+      name: '行知楼',
+      subtitle: '教学实验楼',
+      x: -38,
+      z: -74,
+      w: 22,
+      h: 14,
+      d: 14,
+      rotY: 0,
+      useStone: true
+    });
+
+    // 明辨楼 (east of 经贸广场, x: 18, z: -74)
+    this._buildStandardBuilding({
+      name: '明辨楼',
+      subtitle: '本科教学楼',
+      x: 18,
+      z: -74,
+      w: 24,
+      h: 14,
+      d: 14,
+      rotY: 0
+    });
+
+    // 图书馆主楼 (center of North Campus, x: -4, z: -38)
+    const lib = new THREE.Group();
+    lib.position.set(-4, 0, -38);
+
+    const brickMat = this._makePrimaryMat();
+    const stoneMat = this._makeSecondaryMat();
+    const roofMat = this._makeRoofMat();
+    const winMat = this._makeWindowMat(5, 3);
+
+    const steps = new THREE.Mesh(new THREE.BoxGeometry(18, 1.0, 4.5), stoneMat);
+    steps.position.set(0, 0.5, 10.5);
+    steps.receiveShadow = true;
+    lib.add(steps);
+
+    const main = new THREE.Mesh(new THREE.BoxGeometry(24, 17, 17), brickMat);
+    main.position.set(0, 8.7, 0);
+    main.castShadow = true;
+    main.receiveShadow = true;
+    lib.add(main);
+
+    const glassMat = new THREE.MeshStandardMaterial({ color: 0x3b6998, roughness: 0.15, metalness: 0.65 });
+    const atrium = new THREE.Mesh(new THREE.BoxGeometry(12, 14.5, 1.2), glassMat);
+    atrium.position.set(0, 8.2, 8.5);
+    lib.add(atrium);
+
+    [-7, -4, 4, 7].forEach((cx) => {
+      const col = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.52, 14, 12), stoneMat);
+      col.position.set(cx, 7.5, 9.2);
+      col.castShadow = true;
+      lib.add(col);
+    });
+
+    const backWin = new THREE.Mesh(new THREE.PlaneGeometry(20, 12), winMat);
+    backWin.position.set(0, 8.5, -8.6);
+    backWin.rotation.y = Math.PI;
+    lib.add(backWin);
+
+    const libRoof = new THREE.Mesh(new THREE.BoxGeometry(26, 1.4, 19), roofMat);
+    libRoof.position.set(0, 17.8, 0);
+    lib.add(libRoof);
+
+    const signTex = createSignTexture('图书馆', {
+      subtitle: 'CUEB LIBRARY',
+      width: 384,
+      height: 112,
+      fontSize: 48
+    });
+    const sign = new THREE.Mesh(
+      new THREE.PlaneGeometry(8.5, 2.4),
+      new THREE.MeshStandardMaterial({ map: signTex })
+    );
+    sign.position.set(0, 15.8, 9.25);
+    lib.add(sign);
+
+    this._addCollider(-4, -38, 13.5, 10.5);
+    this.scene.add(lib);
+
+    // 青春广场 (directly east of 图书馆, x: 22, z: -38)
+    const qcGroup = new THREE.Group();
+    qcGroup.position.set(22, 0, -38);
+    const qcOuter = new THREE.Mesh(
+      new THREE.CylinderGeometry(11.5, 11.8, 0.16, 36),
+      new THREE.MeshStandardMaterial({ color: 0xd0c7b8, roughness: 0.88 })
+    );
+    qcOuter.position.y = 0.08;
+    qcOuter.receiveShadow = true;
+    qcGroup.add(qcOuter);
+
+    const qcInner = new THREE.Mesh(
+      new THREE.CylinderGeometry(6.8, 6.8, 0.2, 32),
+      new THREE.MeshStandardMaterial({ color: 0x4c8a3f, roughness: 0.92 })
+    );
+    qcInner.position.y = 0.11;
+    qcInner.receiveShadow = true;
+    qcGroup.add(qcInner);
+    this.scene.add(qcGroup);
+  }
+
+  _buildNorthLifeArea() {
+    // 6号学生公寓（校医院·地下一层）(west of 金台路, x: -40, z: -38)
+    this._buildStandardBuilding({
+      name: '6号学生公寓',
+      subtitle: '校医院 · 地下一层',
+      x: -40,
+      z: -38,
+      w: 22,
+      h: 14,
+      d: 11,
+      rotY: Math.PI / 2,
+      useStone: true
+    });
+
+    // 大学生活动中心 · 经贸超市 (south of 图书馆, x: -4, z: 10)
+    this._buildStandardBuilding({
+      name: '文化活动中心',
+      subtitle: '大学生活动中心 · 经贸超市',
+      x: -4,
+      z: 10,
+      w: 21,
+      h: 11,
+      d: 22,
+      rotY: 0
+    });
+
+    // 1号 & 2号学生公寓 (west of 金台路)
+    this._buildStandardBuilding({
+      name: '1号学生公寓',
+      subtitle: '学生生活区',
+      x: -36,
+      z: -4,
+      w: 16,
+      h: 14,
+      d: 11,
+      rotY: 0,
+      useStone: true
+    });
+    this._buildStandardBuilding({
+      name: '2号学生公寓',
+      subtitle: '学生生活区',
+      x: -36,
+      z: 20,
+      w: 16,
+      h: 14,
+      d: 11,
+      rotY: 0
+    });
+
+    // 3号 & 4号学生公寓 (east of 活动中心, west of 枣林路)
+    this._buildStandardBuilding({
+      name: '3号学生公寓',
+      subtitle: '学生生活区',
+      x: 20,
+      z: -4,
+      w: 18,
+      h: 14,
+      d: 11,
+      rotY: 0
+    });
+    this._buildStandardBuilding({
+      name: '4号学生公寓',
+      subtitle: '学生生活区',
+      x: 20,
+      z: 20,
+      w: 18,
+      h: 14,
+      d: 11,
+      rotY: 0,
+      useStone: true
+    });
+
+    // 第二餐厅 · 教工食堂 (west of 阳明路, x: -72, z: 10)
+    this._buildStandardBuilding({
+      name: '第二餐厅',
+      subtitle: '教工食堂 · 美食广场',
+      x: -72,
+      z: 10,
+      w: 24,
+      h: 10,
+      d: 16,
+      rotY: Math.PI / 2
+    });
+
+    // 7号学生公寓 & 浴室/锅炉房 (south of 体育场, north of 光华路)
+    this._buildStandardBuilding({
+      name: '7号学生公寓',
+      subtitle: '学生生活区',
+      x: 82,
+      z: 20,
+      w: 26,
+      h: 15,
+      d: 12,
+      rotY: 0
+    });
+    this._buildStandardBuilding({
+      name: '浴室',
+      subtitle: '生活服务区',
+      x: 54,
+      z: 20,
+      w: 12,
+      h: 6.5,
+      d: 14,
+      rotY: 0,
+      useStone: true
+    });
+  }
+
+  _buildNorthEastSports() {
+    // 乒羽馆 (far NE, x: 60, z: -104)
+    this._buildStandardBuilding({
+      name: '乒羽馆',
+      subtitle: '室内运动馆',
+      x: 60,
+      z: -104,
+      w: 18,
+      h: 9.5,
+      d: 14,
+      rotY: 0
+    });
+
+    // 羽毛球气膜馆 (far NE, x: 88, z: -104 — distinctive inflated dome!)
+    const domeGroup = new THREE.Group();
+    domeGroup.position.set(88, 0, -104);
+    const domeMat = new THREE.MeshStandardMaterial({ color: 0xeae5dc, roughness: 0.55 });
+    const dome = new THREE.Mesh(
+      new THREE.CylinderGeometry(8.5, 8.5, 22, 20, 1, false, 0, Math.PI),
+      domeMat
+    );
+    dome.rotation.z = Math.PI / 2;
+    dome.position.y = 0.5;
+    dome.scale.set(0.95, 1, 1);
+    dome.castShadow = true;
+    domeGroup.add(dome);
+
+    const domeSign = new THREE.Mesh(
+      new THREE.PlaneGeometry(8, 2.0),
+      new THREE.MeshStandardMaterial({
+        map: createSignTexture('气膜馆', { subtitle: '羽毛球气膜馆', width: 360, height: 100, fontSize: 44 })
+      })
+    );
+    domeSign.position.set(0, 4.5, 8.6);
+    domeGroup.add(domeSign);
+    this._addCollider(88, -104, 11.5, 8.8);
+    this.scene.add(domeGroup);
+
+    // 室外篮球场 (north of 主体育场, x: 78, z: -80)
+    const postMat = new THREE.MeshStandardMaterial({ color: 0xf4f4f4, roughness: 0.4 });
     const court = new THREE.Group();
-    court.position.set(112, 0, -56);
+    court.position.set(78, 0, -80);
     const floor = new THREE.Mesh(
-      new THREE.BoxGeometry(26, 0.14, 18),
+      new THREE.BoxGeometry(26, 0.14, 16),
       new THREE.MeshStandardMaterial({ color: 0x3c6e8f, roughness: 0.85 })
     );
     floor.position.y = 0.07;
     floor.receiveShadow = true;
     court.add(floor);
 
-    // Two hoops
     [-11.5, 11.5].forEach((hx) => {
       const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.14, 4.2, 8), postMat);
       pole.position.set(hx, 2.1, 0);
@@ -636,27 +930,144 @@ export class CampusWorld {
       hoop.position.set(hx + (hx > 0 ? -1.15 : 1.15), 3.25, 0);
       court.add(hoop);
     });
-
     this.scene.add(court);
+
+    // 主体育场（绿茵操场 + 西侧看台）(x: 80, z: -34)
+    const stadium = new THREE.Group();
+    stadium.position.set(80, 0, -34);
+
+    const track = new THREE.Mesh(
+      new THREE.BoxGeometry(34, 0.14, 66),
+      new THREE.MeshStandardMaterial({ color: 0xb84637, roughness: 0.85 })
+    );
+    track.position.y = 0.07;
+    track.receiveShadow = true;
+    stadium.add(track);
+
+    const pitch = new THREE.Mesh(
+      new THREE.BoxGeometry(22, 0.18, 50),
+      new THREE.MeshStandardMaterial({ color: 0x3b8c40, roughness: 0.9 })
+    );
+    pitch.position.y = 0.09;
+    pitch.receiveShadow = true;
+    stadium.add(pitch);
+
+    const ring = new THREE.Mesh(
+      new THREE.RingGeometry(4.5, 4.9, 32),
+      new THREE.MeshBasicMaterial({ color: 0xffffff, side: THREE.DoubleSide })
+    );
+    ring.rotation.x = -Math.PI / 2;
+    ring.position.y = 0.2;
+    stadium.add(ring);
+
+    [-23, 23].forEach((gz) => {
+      const crossbar = new THREE.Mesh(new THREE.BoxGeometry(7, 0.22, 0.22), postMat);
+      crossbar.position.set(0, 2.6, gz);
+      stadium.add(crossbar);
+      [-3.5, 3.5].forEach((gx) => {
+        const post = new THREE.Mesh(new THREE.BoxGeometry(0.22, 2.6, 0.22), postMat);
+        post.position.set(gx, 1.3, gz);
+        stadium.add(post);
+      });
+    });
+    this.scene.add(stadium);
+
+    // 西侧看台 (x: 55, z: -34)
+    const stand = new THREE.Group();
+    stand.position.set(55, 0, -34);
+    const standMat = this._makePrimaryMat();
+    const stepMat = this._makeSecondaryMat();
+    for (let i = 0; i < 4; i++) {
+      const tier = new THREE.Mesh(new THREE.BoxGeometry(2.0, 1.1 + i * 1.1, 44), i % 2 === 0 ? standMat : stepMat);
+      tier.position.set(-i * 1.6 + 2.4, (1.1 + i * 1.1) / 2, 0);
+      tier.castShadow = true;
+      stand.add(tier);
+    }
+    this._addCollider(55, -34, 4.5, 22.5);
+    this.scene.add(stand);
+  }
+
+  _buildAdjacentCampuses() {
+    // 1. 启铸恭温楼（原华侨学院）— across 樊羊路 in SW (x: -162, z: 82)
+    // Iconic H/X-wing building footprint
+    this._buildStandardBuilding({
+      name: '启铸恭温楼',
+      subtitle: '研究生院 · 原华侨学院',
+      x: -162,
+      z: 82,
+      w: 22,
+      h: 16,
+      d: 28,
+      rotY: Math.PI / 2
+    });
+    // 4 angled corner wings matching the official map silhouette
+    const wingOffsets = [
+      [-14, -15, 0.45],
+      [14, -15, -0.45],
+      [-14, 15, -0.45],
+      [14, 15, 0.45]
+    ];
+    wingOffsets.forEach(([ox, oz, ry]) => {
+      this._buildStandardBuilding({
+        name: '',
+        x: -162 + ox,
+        z: 82 + oz,
+        w: 14,
+        h: 13,
+        d: 8,
+        rotY: ry,
+        signFront: false
+      });
+    });
+
+    // 2. 赛欧公寓 — across 芳菲路 in East (x: 158, z: 12)
+    this._buildStandardBuilding({
+      name: '赛欧公寓（北楼）',
+      subtitle: '学生生活园区',
+      x: 158,
+      z: 0,
+      w: 42,
+      h: 17,
+      d: 10,
+      rotY: 0
+    });
+    this._buildStandardBuilding({
+      name: '赛欧公寓（南楼）',
+      subtitle: '学生生活园区',
+      x: 158,
+      z: 24,
+      w: 42,
+      h: 17,
+      d: 10,
+      rotY: Math.PI,
+      useStone: true
+    });
   }
 
   _buildTreesAndLamps() {
     const trunkMat = new THREE.MeshStandardMaterial({ color: 0x5c4033, roughness: 0.92 });
     const treePositions = [];
 
-    // Ginkgo Avenue lining the main boulevard ("长安街")
-    for (let z = 132; z >= -112; z -= 14) {
-      if (Math.abs(z - 96) < 18 || Math.abs(z - 12) < 18 || Math.abs(z + 52) < 18) continue;
-      treePositions.push([-14, z, true], [14, z, true]);
+    // Ginkgo trees lining 光华路 (z = 42)
+    for (let x = -102; x <= 96; x += 18) {
+      if (Math.abs(x - 40) < 12 || Math.abs(x + 22) < 10 || Math.abs(x + 36) < 10) continue;
+      treePositions.push([x, 33, true], [x, 50, true]);
     }
 
-    // Scenic trees around lawns, lake, and perimeter
+    // Ginkgo trees lining 枣林路 (x = 40)
+    for (let z = 118; z >= -86; z -= 18) {
+      if (Math.abs(z - 42) < 12 || Math.abs(z - 128) < 10) continue;
+      treePositions.push([33, z, true], [47, z, true]);
+    }
+
+    // Scenic trees around plazas, lawns, and dorms
     const extraSpots = [
-      [-28, 128], [28, 128], [-44, 110], [44, 110],
-      [-32, 76], [32, 76], [-28, 2], [28, 2],
-      [-34, -46], [34, -46], [-26, -68], [26, -68],
-      [-80, 92], [-80, 14], [-80, -48], [80, 92], [80, -4], [80, -68],
-      [-138, 12], [-138, -48], [138, -88], [-32, -112], [32, -112]
+      [-100, 74], [-100, 98], [-86, 102], [-96, 56],
+      [-24, 58], [-24, 100], [28, 96], [28, 114],
+      [-64, -38], [-86, -38], [-86, -74], [-92, 10],
+      [-14, -96], [2, -96], [14, -46], [30, -46], [30, -30],
+      [-148, 56], [-176, 56], [-148, 108], [-176, 108],
+      [142, 12], [158, 12], [174, 12]
     ];
     extraSpots.forEach(([x, z]) => treePositions.push([x, z, false]));
 
@@ -675,10 +1086,10 @@ export class CampusWorld {
         roughness: 0.82
       });
       const crown = new THREE.Mesh(
-        isGinkgo ? new THREE.ConeGeometry(2.6, 5.2, 7) : new THREE.DodecahedronGeometry(2.5, 0),
+        isGinkgo ? new THREE.ConeGeometry(2.5, 5.0, 7) : new THREE.DodecahedronGeometry(2.4, 0),
         foliageMat
       );
-      crown.position.y = isGinkgo ? 5.2 : 4.5;
+      crown.position.y = isGinkgo ? 5.1 : 4.4;
       crown.castShadow = true;
       tree.add(crown);
 
@@ -687,13 +1098,16 @@ export class CampusWorld {
       this.foliageMeshes.push({ mesh: crown, mat: foliageMat, isGinkgo, variant: idx % 4 });
     });
 
-    // Streetlamps along main road & cross roads
+    // Streetlamps along 光华路, 枣林路, 金台路
     const poleMat = new THREE.MeshStandardMaterial({ color: 0x2a303c, roughness: 0.5, metalness: 0.6 });
     const lampCoords = [];
-    for (let z = 136; z >= -100; z -= 26) {
-      lampCoords.push([-10.5, z], [10.5, z]);
+    for (let x = -98; x <= 98; x += 28) {
+      lampCoords.push([x, 36], [x, 48]);
     }
-    lampCoords.push([-48, 36], [48, 36], [-48, -24], [48, -24]);
+    for (let z = 116; z >= -86; z -= 28) {
+      lampCoords.push([35, z], [45, z]);
+    }
+    lampCoords.push([-18, -88], [-18, -42], [-18, 6], [2, 50], [-36, 76]);
 
     lampCoords.forEach(([lx, lz], idx) => {
       const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.15, 6.2, 6), poleMat);
@@ -710,7 +1124,6 @@ export class CampusWorld {
       this.scene.add(bulb);
       this.lampBulbs.push(bulbMat);
 
-      // Keep real point lights sparse for 60fps performance
       if (idx % 4 === 0) {
         const pt = new THREE.PointLight(0xffcb78, 0, 28, 1.8);
         pt.position.set(lx, 6.0, lz);
@@ -736,7 +1149,6 @@ export class CampusWorld {
       head.position.set(0.45, 0.52, 0);
       group.add(head);
 
-      // Ears
       [-0.12, 0.12].forEach((ez) => {
         const ear = new THREE.Mesh(new THREE.ConeGeometry(0.08, 0.18, 4), furMat);
         ear.position.set(0.48, 0.76, ez);
@@ -757,7 +1169,7 @@ export class CampusWorld {
     const count = 900;
     const positions = new Float32Array(count * 3);
     for (let i = 0; i < count; i++) {
-      positions[i * 3] = (Math.random() - 0.5) * 300;
+      positions[i * 3] = (Math.random() - 0.5) * 380;
       positions[i * 3 + 1] = Math.random() * 70 + 2;
       positions[i * 3 + 2] = (Math.random() - 0.5) * 300;
     }
@@ -772,14 +1184,12 @@ export class CampusWorld {
   applyEnvironment(env) {
     this.isNight = env.isNight;
 
-    // Update foliage colors
     this.foliageMeshes.forEach((item) => {
       const palette = env.foliageColors;
       const color = item.isGinkgo ? palette[item.variant % 2] : palette[item.variant % palette.length];
       item.mat.color.setHex(color);
     });
 
-    // Night streetlamps
     this.lampBulbs.forEach((mat) => {
       mat.emissiveIntensity = env.isNight ? 2.2 : 0.1;
     });
@@ -787,7 +1197,6 @@ export class CampusWorld {
       light.intensity = env.isNight ? 18 : 0;
     });
 
-    // Night lit windows
     this.windowMaterials.forEach(({ mat, repeatX, repeatY }) => {
       const base = env.isNight ? this.nightWindowTex : this.dayWindowTex;
       const tex = base.clone();
@@ -814,13 +1223,11 @@ export class CampusWorld {
   }
 
   update(dt, elapsed) {
-    // Animate cats gently
     this.catGroups.forEach((c) => {
       c.tail.rotation.x = Math.sin(elapsed * 3.2 + c.phase) * 0.35;
       c.group.rotation.y = Math.sin(elapsed * 0.5 + c.phase) * 0.4;
     });
 
-    // Animate snow if active
     if (this.snowParticles && this.snowParticles.visible) {
       const pos = this.snowParticles.geometry.attributes.position;
       for (let i = 0; i < pos.count; i++) {

@@ -16,7 +16,7 @@ export class PlayerController {
     this.colliders = colliders;
 
     this.group = new THREE.Group();
-    this.group.position.set(0, 0, 163);
+    this.group.position.set(40, 0, 142);
     this.scene.add(this.group);
 
     this.keys = {};
@@ -203,11 +203,11 @@ export class PlayerController {
     const px = this.group.position.x;
     const pz = this.group.position.z;
 
-    // Check if near basketball court or soccer stadium
-    const nearCourt = Math.hypot(px - 112, pz + 56) < 22;
-    const nearStadium = Math.hypot(px - 118, pz - 36) < 42;
+    // Check if near basketball court (78, -80) or soccer stadium (80, -34)
+    const nearCourt = Math.hypot(px - 78, pz + 80) < 22;
+    const nearStadium = Math.hypot(px - 80, pz + 34) < 38;
     if (!nearCourt && !nearStadium) {
-      return { ok: false, message: '请前往东侧主体育场或室外篮球场按 F/J 投篮射门！' };
+      return { ok: false, message: '请前往东北侧主体育场或室外篮球场按 F/J 投篮射门！' };
     }
 
     const isBasketball = nearCourt;
@@ -223,8 +223,8 @@ export class PlayerController {
     this.scene.add(ball);
 
     const target = isBasketball
-      ? new THREE.Vector3(px < 112 ? 122.3 : 101.7, 3.3, -56)
-      : new THREE.Vector3(118, 1.4, pz < 36 ? 64 : 8);
+      ? new THREE.Vector3(px < 78 ? 88.3 : 67.7, 3.3, -80)
+      : new THREE.Vector3(80, 1.4, pz < -34 ? -11 : -57);
 
     const dir = target.clone().sub(ball.position);
     const flightTime = 1.05;
