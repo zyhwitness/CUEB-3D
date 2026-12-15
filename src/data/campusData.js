@@ -143,9 +143,9 @@ export const LANDMARKS = [
     shortName: '北门',
     category: '校门地标',
     x: -8,
-    z: -116,
+    z: -120,
     spawnX: -8,
-    spawnZ: -102,
+    spawnZ: -136,
     radius: 18,
     history:
       '北门位于首经贸北路南侧，步入即达开阔的经贸广场。每逢迎新季，各学院报到点与咨询服务台齐聚广场，两侧分布着诚明楼、慎思楼、行知楼与明辨楼。'
